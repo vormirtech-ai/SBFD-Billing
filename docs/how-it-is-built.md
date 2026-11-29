@@ -13,6 +13,9 @@ app/                     the static site (GitHub Pages serves this folder)
   src/shared/            the rules. Pure: no I/O, no DOM, no clock.
     money.js             integer paise; parse, format, pct, distribute
     order.js             the order document and every state change; costOrder; takings
+    menu.js              what a dish can be ordered as: variations, add-on groups (min/max,
+                         prices by variation), ask-price, short codes, diet; the editor's text forms
+    refusal.js           Refusal: the till saying no, in the staff's words
     perms.js             roles, screens, abilities, and the route table
     handlers.js          the till's request handlers, over an injected `io`
     config.js            every operator default
@@ -54,6 +57,13 @@ anything but storage. An IndexedDB transaction that awaits a `fetch` is ended,
 and every later write is silently lost. On the server, `store.js` throws if a
 second transaction starts while one is open, which is what such an await
 would cause there.
+
+## The bill calculation (`costOrder`)
+
+Plates (unit price + add-ons × their quantities) → comps → bill discounts, each on the food in
+its scope (all, or one menu group), capped at that food → service charge → taxable charges →
+GST (exclusive, or extracted when prices include it) → non-taxable charges → round-off.
+Tips are never part of it. `RATE_KEYS` are frozen onto the order when the bill is raised.
 
 ## Adding an order command
 

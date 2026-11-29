@@ -5,6 +5,12 @@ a table, rings dishes against seats, fires a course to the kitchen and settles
 the bill. The kitchen watches the pass on a screen (and a ticket printer). The
 owner reads the takings.
 
+Menus can have variations (Small / Large), add-on groups with minimum and maximum
+choices and prices that change with the size, short codes, veg / non-veg / egg marks,
+favourites, open items and dishes priced when sold. Bills take several discounts (by
+menu group, percentage or fixed), round to the rupee, and freeze their rates when raised.
+Feature status against the POS brief: [docs/feature-gaps.md](docs/feature-gaps.md).
+
 It comes in two forms, built from **one** set of rules (`app/src/shared/`):
 
 | | **The server till** | **The browser till** |
@@ -85,7 +91,7 @@ screen, which overrides the file.
 npm test
 ```
 
-**73 tests** (plus two steps that start and stop the browser), all passing, in
+**88 tests** (plus two steps that start and stop the browser), all passing, in
 about 30 seconds. No test runner, nothing to install. They cover the money
 arithmetic, every order rule, the API against the real entry file spawned as a
 process with a real SQLite file and real HTTP, the printer layout, the setup

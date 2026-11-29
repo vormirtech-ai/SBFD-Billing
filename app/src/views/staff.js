@@ -1,6 +1,6 @@
 // Staff and the roster. A new or reset PIN is shown once; nobody can read one back.
 import { h, ask, tell } from '../core/dom.js';
-import { ROLES } from '../shared/perms.js';
+import { ROLES, ROLE_LABEL } from '../shared/perms.js';
 import { btn, card, hours, chip, timeOf } from './ui.js';
 
 let day = null;
@@ -15,7 +15,7 @@ export async function staffView(ctx) {
   const edit = async (p = {}) => {
     const v = await ask({ title: p.id ? p.name : 'New member of staff', ok: 'Save', fields: [
       { name: 'name', label: 'Name', value: p.name || '', required: true },
-      { name: 'role', label: 'Role', type: 'select', value: p.role || 'waiter', options: ROLES },
+      { name: 'role', label: 'Role', type: 'select', value: p.role || 'waiter', options: ROLES.map(r => ({ value: r, label: ROLE_LABEL[r] })) },
       p.id ? { name: 'active', label: 'Can sign in', type: 'checkbox', value: p.active !== false } : null,
       p.id ? { name: 'reset', label: 'Give them a new PIN', type: 'checkbox', value: !p.hasPin } : null,
     ].filter(Boolean) });
@@ -30,7 +30,7 @@ export async function staffView(ctx) {
     card(h('div.row.between', h('h2', 'Roster'), h('input', { type: 'date', value: day, max: S.today, 'aria-label': 'Day', onchange: e => { day = e.target.value || S.today; ctx.paint(); } })),
       h('div.table-wrap', h('table.data', h('thead', h('tr', ['Name', 'Role', 'Spells', 'Hours', ''].map(x => h('th', x)))),
         h('tbody', r.staff.map(p => h('tr' + (p.active ? '' : '.muted'),
-          h('td', p.name, p.hasPin ? null : chip('no PIN here', 'gold')), h('td', p.role),
+          h('td', p.name, p.hasPin ? null : chip('no PIN here', 'gold')), h('td', ROLE_LABEL[p.role] || p.role),
           h('td', p.spells.map(sp => `${timeOf(sp.in)}–${sp.out ? timeOf(sp.out) : 'now'}`).join(', ') || '—'),
           h('td.num', p.ms ? hours(p.ms) : '—'), h('td', btn('Edit', () => edit(p), 'ghost small')))))))),
     h('p.muted.small', 'Managers and the owner approve with their PIN alone, so no two of them may share one. Hours come from the clock-in and clock-out times; a spell still open counts up to now.'),

@@ -1,6 +1,7 @@
 // node tests/all.mjs [suite …]   — every suite, or only the ones named.
 import { run } from './lib.mjs';
 import './domain.test.mjs';
+import './menu.test.mjs';
 import './handlers.test.mjs';
 import './api.test.mjs';
 import './printer.test.mjs';

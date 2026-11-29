@@ -9,7 +9,7 @@
 
 import { h, toast, highlight, ask, tell, isOpenDialog } from './dom.js';
 import { connectTill } from '../net/api.js';
-import { screensOf } from '../shared/perms.js';
+import { screensOf, ROLE_LABEL } from '../shared/perms.js';
 import { VIEWS, TITLES } from '../views/index.js';
 
 const main = () => document.getElementById('main');
@@ -115,7 +115,7 @@ async function signInScreen() {
       } }, h('b', s.name), h('small', 'owner')))));
     return box;
   }
-  box.append(h('div.grid.people', usable.map(s => h('button.person', { 'data-staff': s.id, onclick: () => pinFor(s) }, h('b', s.name), h('small', s.role)))));
+  box.append(h('div.grid.people', usable.map(s => h('button.person', { 'data-staff': s.id, onclick: () => pinFor(s) }, h('b', s.name), h('small', ROLE_LABEL[s.role] || s.role)))));
   const missing = staff.length - usable.length;
   if (missing) box.append(h('p.muted', `${missing} more ${missing > 1 ? 'people have' : 'person has'} no PIN on this device yet. The owner can set one under Staff.`));
   if (app.till.mode === 'browser') box.append(h('p.muted.small', 'Running in this browser. ', h('a', { href: '#/join' }, 'Join a restaurant\'s shared database')));
@@ -136,7 +136,8 @@ async function pinFor(s) {
 
 let painting = false;
 async function paint() {
-  if (isOpenDialog() || (document.activeElement && main()?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) {
+  const ae = document.activeElement, live = ae?.dataset?.live; // search and short-code boxes repaint under the cursor and keep focus
+  if (isOpenDialog() || (!live && ae && main()?.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) {
     app.pending = true; return;
   }
   if (painting) { app.pending = true; return; }
@@ -156,6 +157,8 @@ async function paint() {
     if (!screens.includes(view)) return go('#/' + screens[0]);
     const content = await VIEWS[name === 'bill' ? 'bill' : view]({ ...ctx(), arg });
     main().replaceChildren(...frame(content));
+    const back = live && main().querySelector(`[data-live="${live}"]`);
+    if (back) { back.focus(); const n = back.value.length; try { back.setSelectionRange(n, n); } catch { /* not a text field */ } }
   } catch (e) {
     console.error(e);
     main().replaceChildren(h('section.card', h('h2', 'This screen hit a problem'), h('p', 'Your records are safe. Go back to the floor and try again.'),

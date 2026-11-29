@@ -13,7 +13,8 @@
 // awaits a fetch is not slowed down, it is ended, and every later write is lost.
 
 import { apply, openOrder, takings, businessDay, costOrder, Refusal, lineName, livePayments, spellMs } from './order.js';
-import { canSee, can, OPS, ROUTES, screensOf } from './perms.js';
+import { canSee, can, OPS, ROUTES, ROLES, screensOf } from './perms.js';
+import { cleanItem } from './menu.js';
 import { cfg, INVOICE_PREFIX } from './config.js';
 import { STARTER_CARTE } from './carte.js';
 import { fmt } from './money.js';
@@ -179,20 +180,20 @@ export function makeTill(io) {
 
   // --- menu, bookings, staff, settings --------------------------------------
   async function saveMenu(user, b) {
-    const s = await settingsOf(), m = b.item || {};
-    const name = String(m.name || '').trim() || refuse('Give the dish a name.');
-    if (!Number.isSafeInteger(m.pricePaise) || m.pricePaise <= 0) refuse('Enter a price.');
-    if (m.halfPricePaise != null && (!Number.isSafeInteger(m.halfPricePaise) || m.halfPricePaise <= 0 || m.halfPricePaise >= m.pricePaise))
-      refuse('A half price is above zero and below the full price.');
-    if (!s.stations.includes(m.station)) refuse('Pick the station that cooks it.');
-    if (!s.courses.includes(m.course)) refuse('Pick its course.');
-    const mods = (m.mods || []).map(x => ({ name: String(x.name).trim(), paise: x.paise | 0 })).filter(x => x.name);
-    const item = { id: m.id || io.id(), name, cat: String(m.cat || m.course).trim(), course: m.course, station: m.station,
-                   pricePaise: m.pricePaise, halfPricePaise: m.halfPricePaise ?? null, mods, out: !!m.out, archived: !!m.archived };
-    await io.tx(t => t.put('menu', item));
+    const s = await settingsOf(), all = await io.all('menu');
+    const item = cleanItem(b.item || {}, s, all, io.id);
+    const prev = all.find(m => m.id === item.id);
+    await io.tx(async t => {
+      await t.put('menu', item);
+      const was = prev ? `${prev.pricePaise}${prev.out ? ' 86' : ''}` : 'new', now = `${item.pricePaise}${item.out ? ' 86' : ''}`;
+      if (was !== now || item.archived) await t.put('audit', configAudit(user, 'menu', `${item.name}: ${prev ? (item.archived ? 'removed' : `₹${fmt(prev.pricePaise)} → ₹${fmt(item.pricePaise)}${item.out !== !!prev.out ? (item.out ? ", 86'd" : ', back on') : ''}`) : 'added'}`));
+    });
     io.afterCommit?.({ kind: 'menu' });
     return { ok: true, id: item.id };
   }
+  // Configuration changes go in the audit trail too: a price or a rate changed
+  // quietly is as hard to explain at close as a payment removed quietly.
+  const configAudit = (user, op, detail) => ({ id: io.id(), at: io.now(), actor: user.name, op, orderId: null, table: null, amount: 0, reason: '', approver: null, detail });
   async function saveBooking(user, b) {
     const k = b.booking || {};
     const name = String(k.name || '').trim() || refuse('Whose booking is it?');
@@ -227,7 +228,7 @@ export function makeTill(io) {
   async function saveStaff(user, b) {
     const p = b.person || {};
     const name = String(p.name || '').trim() || refuse('Give them a name.');
-    if (!['admin', 'manager', 'captain', 'waiter', 'kitchen'].includes(p.role)) refuse('Pick a role.');
+    if (!ROLES.includes(p.role)) refuse('Pick a role.');
     const prev = p.id ? await io.get('staff', p.id) : null;
     const rec = { ...(prev || { id: io.id(), pin: null }), name, role: p.role, active: p.active !== false };
     if (prev?.id === user.id && (rec.role !== 'admin' || !rec.active)) refuse('You cannot remove your own owner access.');
@@ -235,19 +236,37 @@ export function makeTill(io) {
     if (b.pin) { await checkPinFree(String(b.pin), rec); pin = String(b.pin); }
     else if (!prev || b.resetPin || (prev && isApprover(rec) && !isApprover(prev))) pin = await newPin(rec);
     if (pin) rec.pin = await io.hashPin(pin);
-    await io.tx(t => t.put('staff', rec));
+    const what = !prev ? `${rec.name} added as ${rec.role}` : [prev.role !== rec.role ? `${rec.name}: ${prev.role} → ${rec.role}` : '',
+      (prev.active !== false) !== rec.active ? `${rec.name} ${rec.active ? 'can sign in again' : 'switched off'}` : '', pin ? `${rec.name}: new PIN` : ''].filter(Boolean).join('; ');
+    await io.tx(async t => { await t.put('staff', rec); if (what) await t.put('audit', configAudit(user, 'staff', what)); });
     return { ok: true, id: rec.id, pin }; // shown once; nobody can read it back
   }
   async function saveSettings(user, b) {
     const cur = await settingsOf(), p = { ...cur, ...(b.settings || {}), id: 'main' };
     const bp = x => Number.isSafeInteger(x) && x >= 0 && x <= 10000;
     if (![p.serviceChargeBp, p.cgstBp, p.sgstBp, p.discountApprovalBp].every(bp)) refuse('Rates are between 0% and 100%.');
+    // Areas: [{ name, tables }]. When given, the flat table list is derived from them.
+    if (Array.isArray(p.areas) && p.areas.length) {
+      p.areas = p.areas.map(a => ({ name: String(a.name || '').trim() || refuse('Every area needs a name.'),
+                                    tables: [...new Set((a.tables || []).map(x => String(x).trim()).filter(Boolean))] }));
+      if (p.areas.some(a => !a.tables.length)) refuse('Every area needs at least one table.');
+      const all = p.areas.flatMap(a => a.tables);
+      const dup = all.find((x, i) => all.indexOf(x) !== i);
+      if (dup) refuse(`Table ${dup} is in two areas. Give each table one area.`);
+      p.tables = all;
+    } else p.areas = [];
+    if (!['rupee', 'none'].includes(p.roundOff)) refuse('Round-off is to the nearest rupee or none.');
+    p.taxInclusive = !!p.taxInclusive; p.chargesTaxable = p.chargesTaxable !== false;
     for (const k of ['tenders', 'tables', 'stations', 'courses']) {
       p[k] = [...new Set((p[k] || []).map(x => String(x).trim()).filter(Boolean))];
       if (!p[k].length) refuse(`Keep at least one entry in ${k}.`);
     }
     p.tenders = p.tenders.map(x => x.toUpperCase());
-    await io.tx(t => t.put('settings', p));
+    const changed = Object.keys(p).filter(k => JSON.stringify(p[k]) !== JSON.stringify(cur[k]));
+    await io.tx(async t => {
+      await t.put('settings', p);
+      if (changed.length) await t.put('audit', configAudit(user, 'settings', changed.join(', ')));
+    });
     io.afterCommit?.({ kind: 'settings' });
     return { ok: true };
   }

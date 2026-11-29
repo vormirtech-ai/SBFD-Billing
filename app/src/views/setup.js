@@ -35,21 +35,31 @@ export async function setup(ctx) {
     ['restaurant', 'Restaurant name', s.restaurant], ['address', 'Address (printed on bills)', s.address], ['gstin', 'GSTIN', s.gstin],
     ['serviceChargeBp', 'Service charge %', pct(s.serviceChargeBp)], ['cgstBp', 'CGST %', pct(s.cgstBp)], ['sgstBp', 'SGST %', pct(s.sgstBp)],
     ['discountApprovalBp', 'Discount a captain may give without a manager, %', pct(s.discountApprovalBp)],
-    ['tables', 'Tables (comma separated)', s.tables.join(', ')], ['tenders', 'Ways to pay', s.tenders.join(', ')],
+    ['tenders', 'Ways to pay', s.tenders.join(', ')],
     ['stations', 'Kitchen stations', s.stations.join(', ')], ['courses', 'Courses, in order', s.courses.join(', ')],
     ['printer', 'Kitchen printer (tcp://192.168.1.50:9100 or a device path)', s.printer], ['printerColumns', 'Printer columns', String(s.printerColumns)],
   ];
+  const areasText = (s.areas?.length ? s.areas : [{ name: 'Main floor', tables: s.tables }]).map(a => `${a.name}: ${a.tables.join(', ')}`).join('\n');
   const form = h('form.settings', { onsubmit: async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     const list = k => f[k].split(',').map(x => x.trim()).filter(Boolean);
     const bp = k => Math.round(Number(f[k]) * 100);
-    const r = await call('POST /api/settings', { settings: { restaurant: f.restaurant, address: f.address, gstin: f.gstin,
+    const areas = f.areas.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const i = l.indexOf(':');
+      return i < 0 ? { name: l, tables: [] } : { name: l.slice(0, i).trim(), tables: l.slice(i + 1).split(',').map(x => x.trim()).filter(Boolean) };
+    });
+    const r = await call('POST /api/settings', { settings: { restaurant: f.restaurant, address: f.address, gstin: f.gstin, areas,
+      roundOff: f.roundOff, taxInclusive: f.taxInclusive === 'on', chargesTaxable: f.chargesTaxable === 'on',
       serviceChargeBp: bp('serviceChargeBp'), cgstBp: bp('cgstBp'), sgstBp: bp('sgstBp'), discountApprovalBp: bp('discountApprovalBp'),
-      tables: list('tables'), tenders: list('tenders'), stations: list('stations'), courses: list('courses'),
+      tenders: list('tenders'), stations: list('stations'), courses: list('courses'),
       printer: f.printer.trim(), printerColumns: Number(f.printerColumns) || 48 } });
     if (r) { toast('Saved.', 'ok'); refresh(); }
   } }, fields.map(([name, label, value]) => h('label.field', h('span', label), h('input', { name, value: value ?? '' }))),
+    h('label.field.wide', h('span', 'Areas and their tables — one area per line, "Ground floor: 1, 2, 3"'), h('textarea', { name: 'areas', rows: 4, value: areasText })),
+    h('label.field', h('span', 'Round the bill'), h('select', { name: 'roundOff' }, [['rupee', 'To the nearest rupee'], ['none', 'Do not round']].map(([v, l]) => h('option', { value: v, selected: s.roundOff === v }, l)))),
+    h('label.field.check', h('input', { type: 'checkbox', name: 'taxInclusive', checked: !!s.taxInclusive }), h('span', 'Menu prices already include GST')),
+    h('label.field.check', h('input', { type: 'checkbox', name: 'chargesTaxable', checked: s.chargesTaxable !== false }), h('span', 'GST is charged on delivery and container charges')),
     h('div.row.end', h('button.primary', { type: 'submit' }, 'Save settings')));
 
   const restore = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => {

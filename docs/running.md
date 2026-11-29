@@ -19,6 +19,18 @@ top right. Five wrong PINs lock the account for 15 minutes.
 4. Changed your mind before firing? Use − / + on the ticket. After firing, a dish
    cannot just be removed: comp it (a manager approves) or tell the pass.
 
+### Finding a dish fast
+
+- **Menu group** (the dropdown, e.g. Food / Bar) switches the whole carte. **★ Favourites** is the first section.
+- **Search item** narrows the dishes and the sections as you type; **×** clears it.
+- **Short code**: type the dish's code (e.g. `ldb`) and press Enter. The box clears and stays ready for the next code.
+- The coloured edge and mark show **veg** (green), **non-veg** (red) and **egg** (yellow).
+- A dish with sizes or required choices (a pizza: size, 4 toppings, cheese) opens a **chooser**. It shows the
+  live total and will not add the dish until every group's minimum is met. Tap an add-on twice to take two;
+  **−** takes one off. Add-on prices can differ by size.
+- **+ Open item** bills something not on the menu (a cake, decoration) with a name and price.
+- A dish marked "priced when sold" asks for its price each time.
+
 Tap a dish on the ticket for: note, remove, comp, or **move to another table**
 (manager). Moving takes the money with the dish; the ticket already printed for
 the old table stays as it was.
@@ -32,8 +44,9 @@ after 10 minutes, red after 20. Tap **Ready** when it is up at the pass and
 ## The bill
 
 1. **Bill** (from the order) → check it.
-2. **Discount** — up to 10% a captain can give; more needs a manager's PIN. Always
-   with a reason.
+2. **Add discount** — on all the food or one menu group, as a percentage or a fixed amount,
+   always with a reason. Several can be added; each has its own **Remove**. Up to 10% of the
+   food in total a captain can give; more needs a manager's PIN.
 3. **Remove service charge** needs a manager and a reason.
 4. **Raise bill** gives it an invoice number and prints it. Every dish must have
    been fired first; Saba points at any that are still held.
@@ -75,6 +88,12 @@ day** → count the drawer and enter the cash. Saba records the difference from
 the cash taken. **Export** gives a spreadsheet for the accountant.
 
 Then **Setup → Download a backup**, and keep it somewhere other than the till.
+
+## The bill's arithmetic
+
+Dishes (with their add-ons) → comps → discounts → service charge → delivery/container charges →
+GST → round-off to the nearest rupee. Once a bill is raised its rates are frozen: changing the
+service charge or GST later never changes a bill a guest has already seen.
 
 ## Hours
 

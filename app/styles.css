@@ -116,6 +116,37 @@ dl.money dt { color: var(--muted); } dl.money dd { margin: 0; text-align: right;
 dl.money .total { color: var(--navy); font-weight: 700; font-size: 1.15rem; border-top: 1px solid var(--line); padding-top: .3rem; }
 dl.money .due { color: var(--gold); font-weight: 700; }
 
+/* carte tools, diet marks, the chooser */
+.carte-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .4rem; }
+.carte-tools select.group { width: auto; max-width: 100%; }
+.searchbox { position: relative; flex: 1 1 12rem; min-width: 0; }
+.searchbox .search { margin: 0; padding-right: 2.2rem; }
+.searchbox .clear { position: absolute; right: 2px; top: 2px; bottom: 2px; min-height: 0; border: 0; padding: 0 .6rem; background: transparent; }
+.carte-tools .code { flex: 0 1 8.5rem; width: 8.5rem; text-transform: lowercase; }
+.dmark { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 2px; margin-right: .35rem;
+  vertical-align: -1px; position: relative; flex: none; }
+.dmark::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; }
+.dmark.veg { color: #1f8a3b; } .dmark.nonveg { color: #b3261e; } .dmark.egg { color: #c99400; }
+.dish.veg { border-left: 4px solid #1f8a3b; } .dish.nonveg { border-left: 4px solid #b3261e; } .dish.egg { border-left: 4px solid #e0b000; }
+.code-tag { margin-left: .4rem; font-family: ui-monospace, monospace; font-size: .75rem; background: #f1ece0; padding: 0 .3rem; border-radius: 4px; }
+.chooser fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 .7rem; padding: .5rem .7rem; min-width: 0; }
+.chooser legend { font-weight: 600; color: var(--navy); display: flex; gap: .5rem; align-items: baseline; }
+.chooser legend small { color: var(--muted); font-weight: 400; }
+.chooser .count { display: block; color: var(--muted); margin-bottom: .3rem; } .chooser .count.short { color: var(--amber); }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.choice { display: flex; align-items: center; gap: .35rem; border: 1px solid var(--line); border-radius: 99px; padding: .2rem .7rem; min-height: var(--tap); cursor: pointer; }
+.choice small { color: var(--muted); } .choice input { width: auto; min-height: 0; }
+ul.addons { list-style: none; padding: 0; margin: 0; display: grid; gap: .3rem; }
+ul.addons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem; }
+.addon { justify-content: space-between; white-space: normal; text-align: left; border-color: var(--line); }
+.addon small { color: var(--muted); margin-left: auto; } .addon .badge { color: var(--gold); min-width: 1.6rem; text-align: right; }
+.chooser .step { min-width: var(--tap); padding: 0; border-color: var(--line); }
+.chooser .row .field { flex: 1; min-width: 0; }
+.chooser-msg { color: var(--amber); min-height: 1.2em; }
+.total-label { margin-right: auto; color: var(--muted); } .live-total { color: var(--navy); font-size: 1.15rem; }
+.area-head { margin: .8rem 0 .4rem; font-size: 1rem; color: var(--muted); font-family: inherit; text-transform: uppercase; letter-spacing: .05em; }
+.discount-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+
 /* bill */
 .bill-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 ul.lines, ul.payments, ul.list, ul.menu-list, ul.cards { list-style: none; padding: 0; margin: 0; }
@@ -153,7 +184,7 @@ table.data tbody tr { cursor: default; }
 .field.check { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem; }
 .field.check input { width: 22px; min-height: 22px; order: -1; }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
-.settings .row.end { grid-column: 1 / -1; }
+.settings .row.end, .settings .wide { grid-column: 1 / -1; }
 ol.steps { padding-left: 1.2rem; }
 dialog.dlg { border: 0; border-radius: 16px; padding: 1.2rem; width: min(440px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; }
 dialog.dlg::backdrop { background: rgba(15, 31, 61, .45); }

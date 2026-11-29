@@ -2,7 +2,8 @@
 // on money beyond formatting what the till already worked out.
 import { h } from '../core/dom.js';
 import { fmt } from '../shared/money.js';
-import { lineName } from '../shared/order.js';
+import { lineName, unitOf, modText } from '../shared/order.js';
+import { DIET_LABEL } from '../shared/menu.js';
 
 export const rs = p => '₹' + fmt(p);
 export const mins = (from, now) => Math.max(0, Math.floor((now - from) / 60000));
@@ -14,7 +15,9 @@ export const chip = (text, kind = '') => h('span.chip' + (kind ? '.' + kind : ''
 export const empty = text => h('p.empty', text);
 export const card = (...kids) => h('section.card', ...kids);
 export const btn = (label, onclick, cls = '', attrs = {}) => h('button' + (cls ? '.' + cls.split(' ').join('.') : ''), { type: 'button', onclick, ...attrs }, label);
-export { lineName };
+export { lineName, unitOf, modText };
+// The Indian food mark: a square with a dot, green for veg, red for non-veg, yellow for egg — with words for screen readers.
+export const dietMark = d => d ? h('span.dmark.' + d, { role: 'img', 'aria-label': DIET_LABEL[d], title: DIET_LABEL[d] }) : null;
 export const STATUS = { OPEN: ['Open', 'blue'], BILLED: ['Billed', 'gold'], SETTLED: ['Settled', 'green'], VOID: ['Cancelled', 'grey'] };
 export const statusChip = s => chip(...STATUS[s]);
 export function money(rows) {

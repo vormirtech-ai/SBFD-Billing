@@ -98,7 +98,9 @@ suite('order', t => {
     const c = costOrder(billed(), {});
     assert.equal(c.food, 2 * 89500 + 3 * 12500);            // 216,500
     assert.equal(c.service, 21650); assert.equal(c.cgst, 5954); assert.equal(c.sgst, 5954);
-    assert.equal(c.total, 216500 + 21650 + 5954 + 5954);
+    assert.equal(c.roundOff, 42); // 2,500.58 rounds to the rupee
+    assert.equal(c.total, 216500 + 21650 + 5954 + 5954 + 42);
+    assert.equal(costOrder(billed(), { roundOff: 'none' }).total, 250100, 'a raised bill keeps the rates it was raised with');
   });
   t('a bill with nothing on it, or with held dishes, is refused', async () => {
     await no(seat(), { op: 'bill' }, { invoice: { no: 'X' } }, /Nothing/);
@@ -108,8 +110,8 @@ suite('order', t => {
     const o = billed();
     const e = await no(o, { op: 'discount', bp: 1500, reason: 'regulars' }, {}, /manager/);
     assert.ok(e.needPin);
-    assert.equal(go(o, { op: 'discount', bp: 1500, reason: 'regulars' }, { approver: manager }).discount.approvedBy, 'Vikram');
-    assert.equal(go(o, { op: 'discount', bp: 1000, reason: 'regulars' }).discount.approvedBy, null);
+    assert.equal(go(o, { op: 'discount', bp: 1500, reason: 'regulars' }, { approver: manager }).discounts[0].approvedBy, 'Vikram');
+    assert.equal(go(o, { op: 'discount', bp: 1000, reason: 'regulars' }).discounts[0].approvedBy, null);
     await no(o, { op: 'discount', bp: 500 }, {}, /why/);
   });
   t('removing the service charge needs a manager and a reason, and is audited', async () => {
@@ -173,8 +175,14 @@ suite('order', t => {
     const c = costOrder(go(o, { op: 'comp', lineId: o.lines[1].id, reason: 'burnt' }, { approver: manager }), {});
     assert.equal(c.food, 179000); assert.equal(c.comps, 37500);
   });
-  t('the service charge rate comes from the settings passed in, not a constant', () => {
-    assert.equal(costOrder(billed(), { serviceChargeBp: 500 }).service, 10825);
+  t('the service charge rate comes from the settings passed in until the bill is raised, then is frozen', () => {
+    const open = go(go(seat(), { op: 'ring', itemId: 'm8', qty: 2 }), { op: 'ring', itemId: 'm9', qty: 3 });
+    assert.equal(costOrder(open, { serviceChargeBp: 500 }).service, 10825);
+    assert.equal(costOrder(billed(), { serviceChargeBp: 500 }).service, 21650);
+  });
+  t('a bill reopened to change dishes is re-costed with the current rates', () => {
+    const r = go(billed(), { op: 'reopen', reason: 'add dessert' }, { approver: manager });
+    assert.equal(r.rates, undefined);
   });
 });
 

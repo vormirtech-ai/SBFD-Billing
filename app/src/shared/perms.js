@@ -3,14 +3,18 @@
 // route that is not listed here — a route nobody classified is a route nobody
 // protected. The interface reads the same table only to hide what you cannot use.
 
-export const ROLES = ['admin', 'manager', 'captain', 'waiter', 'kitchen'];
+export const ROLES = ['admin', 'manager', 'biller', 'captain', 'waiter', 'kitchen', 'delivery'];
+// 'admin' is the owner; the stored name stays so existing staff keep working.
+export const ROLE_LABEL = { admin: 'Owner', manager: 'Manager', biller: 'Biller', captain: 'Captain', waiter: 'Waiter', kitchen: 'Kitchen', delivery: 'Delivery' };
 
 const SCREENS = {
   admin:   ['floor', 'order', 'kitchen', 'bills', 'book', 'menu', 'hours', 'takings', 'staff', 'setup'],
   manager: ['floor', 'order', 'kitchen', 'bills', 'book', 'menu', 'hours'],
+  biller:  ['floor', 'order', 'bills', 'book', 'hours'],
   captain: ['floor', 'order', 'kitchen', 'bills', 'book', 'hours'],
   waiter:  ['floor', 'order', 'hours'],
   kitchen: ['kitchen'],
+  delivery: ['hours'], // gains delivery runs when delivery orders exist
 };
 
 // Abilities that let money leave a bill. Anyone else needs a holder's PIN.

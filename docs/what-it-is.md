@@ -9,9 +9,11 @@ restaurant. Everything a member of staff does mid-service takes seconds.
 |---|---|---|
 | **Owner** (admin) | everything: the takings, Setup, staff, backups | — |
 | **Manager** | floor, orders, kitchen, bills, the book, the menu, hours | the takings |
+| **Biller** | floor, orders, bills, the book, hours | the kitchen screen, the menu, Setup, the takings |
 | **Captain** | floor, orders, kitchen, bills, the book, hours | the menu, Setup, the takings |
 | **Waiter** | floor, orders, hours | the rest |
 | **Kitchen** | the kitchen display | everything else |
+| **Delivery** | hours (delivery runs arrive with delivery orders) | everything else |
 
 A manager can also approve something for a captain by typing their PIN on the
 captain's screen.
@@ -40,7 +42,7 @@ captain's screen.
 
 - No public page, no QR menu, no online ordering: a restaurant's bills do not
   belong on the open internet.
-- No stock or recipe costing, no loyalty programme, no accounting export beyond
-  the spreadsheet.
+- Stock, recipes, customers, loyalty, delivery and online orders are on the way:
+  see [the feature gap table](feature-gaps.md) for what is built and what is next.
 - The browser till does not drive a ticket printer (a web page cannot open a
   printer socket). The server till does.

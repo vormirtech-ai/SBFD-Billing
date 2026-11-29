@@ -18,7 +18,7 @@ export async function seat({ S, call, go }, table) {
 export function floor(ctx) {
   const { S } = ctx;
   const seated = Object.fromEntries(S.orders.filter(active).map(o => [o.table, o]));
-  const tiles = S.settings.tables.map(t => {
+  const tile = t => {
     const o = seated[t];
     if (!o) return h('button.table.free', { 'data-table': t, onclick: () => seat(ctx, t) }, h('b', t), h('small', 'free'));
     const held = o.lines.filter(l => l.state === 'HELD').length;
@@ -28,11 +28,12 @@ export function floor(ctx) {
       h('span.amt', rs(o.status === 'BILLED' ? o.cost.due : o.cost.total)),
       h('span.flags', held ? chip(`${held} held`, 'gold') : null, cooking ? chip(`${cooking} cooking`, 'blue') : null,
         o.status === 'BILLED' ? chip('billed', 'gold') : null));
-  });
+  };
+  const areas = S.settings.areas?.length ? S.settings.areas : [{ name: '', tables: S.settings.tables }];
   const upcoming = S.bookings.filter(b => b.status === 'BOOKED' && b.at > S.now - 3600000).sort((a, b) => a.at - b.at).slice(0, 6);
   return [
     h('div.head', h('h1', 'Floor'), h('span.muted', `${Object.keys(seated).length} of ${S.settings.tables.length} seated`)),
-    h('div.grid.tables', tiles),
+    areas.map(a => [a.name ? h('h2.area-head', a.name) : null, h('div.grid.tables', a.tables.map(tile))]),
     upcoming.length ? card(h('h2', 'Coming in'), h('ul.list', upcoming.map(b => h('li', h('b', timeOf(b.at)), ` ${b.name} · ${b.covers}`, b.table ? ` · table ${b.table}` : '', b.note ? h('small.muted', ' — ' + b.note) : '')))) : null,
     h('p.muted.small', 'Tap a free table to seat it.'),
   ];

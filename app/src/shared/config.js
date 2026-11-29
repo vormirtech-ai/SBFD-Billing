@@ -9,10 +9,15 @@ export const DEFAULTS = {
   address: '',
   gstin: '',
   serviceChargeBp: 1000,        // 10%, on the bill after discount
-  cgstBp: 250, sgstBp: 250,     // 5% GST on restaurant service, split CGST/SGST
+  cgstBp: 250, sgstBp: 250,     // 5% GST on restaurant service, split CGST/SGST — confirm with your accountant
+  taxInclusive: false,          // true: menu prices already include GST
+  chargesTaxable: true,         // delivery and container charges carry GST
+  roundOff: 'rupee',            // 'rupee' rounds the bill to the nearest rupee; 'none' leaves paise
   discountApprovalBp: 1000,     // a discount above 10% needs a manager
   tenders: ['CASH', 'CARD', 'UPI'],
   tables: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'P1', 'P2'],
+  // Tables grouped by area. Empty = one area holding `tables`; when set, `tables` is derived from it.
+  areas: [],
   stations: ['KITCHEN', 'TANDOOR', 'BAR'],
   courses: ['Starters', 'Mains', 'Desserts', 'Drinks'],
   dayRolloverHour: 4,           // a 1am bill belongs to the evening before

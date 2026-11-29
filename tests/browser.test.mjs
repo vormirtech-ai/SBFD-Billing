@@ -195,6 +195,48 @@ suite('browser', async t => {
     } finally { await pg.close(); }
   });
 
+  t('short code → chooser: minimums block Add, the total is live, the ticket names the variation; areas group the floor', async () => {
+    const { ctx, page } = await device(browser, web.url);
+    await firstSignIn(page);
+    const r = await page.evaluate(async () => {
+      const call = (route, body) => window.__saba.call(route, body).then(x => x.body);
+      const toppings = ['Onion', 'Capsicum', 'Corn', 'Olives', 'Jalapeno'].map(n => ({ name: n, paise: 0 }));
+      const item = await call('POST /api/menu', { item: { name: 'Farm house pizza', group: 'Pizza', cat: 'Pizza', course: 'Mains', station: 'KITCHEN', diet: 'veg', code: 'fhp',
+        variations: [{ name: 'Medium', pricePaise: 29900 }, { name: 'Large', pricePaise: 64900 }],
+        addonGroups: [{ name: 'Choose your toppings', min: 4, max: 4, options: toppings },
+                      { name: 'Choose your cheese', min: 1, max: 0, options: [{ name: 'Extra cheese', paise: 3000, prices: { large: 8000 } }] }] } });
+      const areas = await call('POST /api/settings', { settings: { areas: [{ name: 'Ground floor', tables: ['1', '2', '3'] }, { name: 'Party hall', tables: ['Hall 1'] }] } });
+      return [item, areas];
+    });
+    assert.ok(r[0].ok && r[1].ok, JSON.stringify(r));
+    await goTo(page, '#/floor');
+    assert.deepEqual(await page.locator('h2.area-head').allTextContents(), ['Ground floor', 'Party hall']);
+    await seat(page, 'Hall 1', 2);
+    await page.selectOption('select.group', 'Pizza');
+    await page.fill('input.code', 'FHP'); await page.press('input.code', 'Enter');
+    await page.waitForSelector('dialog.chooser[open]');
+    await page.check('dialog.chooser input[value=large]');
+    const add = page.locator('dialog.chooser button.primary');
+    assert.equal(await add.isDisabled(), true);
+    assert.match(await page.textContent('.chooser-msg'), /min 4 addon\(s\) from group Choose your toppings/);
+    for (const n of ['Onion', 'Capsicum', 'Corn', 'Olives']) await page.click(`dialog.chooser button.addon:has-text("${n}")`);
+    assert.match(await page.textContent('.chooser-msg'), /min 1 addon\(s\) from group Choose your cheese/);
+    await page.click('dialog.chooser button.addon:has-text("Extra cheese")');
+    assert.equal(await page.textContent('.live-total'), '₹729.00');
+    await page.click('dialog.chooser button.addon:has-text("Jalapeno")');
+    assert.match(await page.textContent('.chooser-msg'), /max 4/);
+    await page.click('dialog.chooser button[aria-label="One less Jalapeno"]');
+    await add.click(); await page.waitForTimeout(300);
+    const line = (await idb(page, 'orders')).find(o => o.table === 'Hall 1').lines[0];
+    assert.deepEqual([line.variation, line.unitPaise, line.mods.length], ['Large', 64900, 5]);
+    await page.click('[data-tab=ticket]').catch(() => {}); // only a tab on phones
+    assert.match(await page.textContent('.ticket'), /Farm house pizza \(Large\)/);
+    await page.fill('input.code', 'nope'); await page.press('input.code', 'Enter');
+    await page.waitForSelector('.toast.error:has-text("No dish has the short code")');
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
   t('parity: one whole service gives the same figures on the server till and the browser till', async () => {
     const r = await parityRun(browser, web.url, {});
     assertSame(r.server, r.browser);
@@ -257,8 +299,9 @@ async function service(call, as) {
     if (!withService) await c({ op: 'service', on: false, reason: 'complaint', approverPin: as.ownerPin });
     await c({ op: 'bill' });
     await c({ op: 'pay', tender: 'CASH', paise: 123457 }); // a part payment
-    const { lines, ...cost } = (await cap('GET', '/api/state')).orders.find(x => x.id === orderId).cost;
-    return { ...cost, lines: lines.map(l => [l.gross, l.amount]) }; // line ids differ between tills; the figures must not
+    const { lines, discounts, ...cost } = (await cap('GET', '/api/state')).orders.find(x => x.id === orderId).cost;
+    // ids differ between tills; the figures must not
+    return { ...cost, lines: lines.map(l => [l.gross, l.amount]), discounts: discounts.map(d => [d.scope, d.kind, d.value, d.base, d.amount]) };
   };
   const withSc = await run('1', true), without = await run('2', false);
   const tk = await owner('GET', '/api/takings');
